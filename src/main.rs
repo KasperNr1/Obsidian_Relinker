@@ -30,8 +30,19 @@ fn is_hidden(entry: &DirEntry) -> bool {
     entry.file_name().to_str().map(|s| s.starts_with('.')).unwrap_or(false)
 }
 
-fn get_absolute_files_in_dir(exclude_hidden_files: bool) -> io::Result<Vec<PathBuf>> {
-    Ok(Vec::new())
+/// Takes a path to a folder and returns the absolute paths to all files within.
+/// The second parameter determines, if hidden files are supposed to be included.
+fn get_absolute_files_in_dir(dir_path: &Path, include_hidden_files: bool) -> io::Result<Vec<DirEntry>> {
+    let absolute_root = dir_path.canonicalize()?;
+
+    let result: Vec<DirEntry> = Vec::new();
+
+    result.extend(WalkDir::new(absolute_root).into_iter()
+        .filter_map(|e| e.ok())
+        .filter(|e| e.metadata().unwrap().isfile())
+        .filter(|e| include_hidden_files || !ishidden(e)));
+
+    return Ok(result)
 }
 
 fn main() {
@@ -39,6 +50,7 @@ fn main() {
 
     match folder {
         Some(path) => {
+            get_absolute_files_in_dir(&path, false);
             println!("Selected file: {}", path.display());
             match read_file(&path) {
                 Ok(content) => print!("{}", content),
